@@ -1,0 +1,17 @@
+﻿{
+  "name": "EcoTrip - Calculadora Inteligente de Emissoes",
+  "short_name": "EcoTrip",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f1720",
+  "theme_color": "#0f1720",
+  "description": "Calculadora inteligente de CO2 com mapas, historico e insights.",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

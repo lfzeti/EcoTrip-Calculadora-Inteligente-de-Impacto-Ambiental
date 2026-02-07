@@ -1,0 +1,2882 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EcoTrip — Calculadora Inteligente de Emissões</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f1720">
+  <!-- Leaflet para mapas -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* Estilos inline para evitar problemas de carregamento */
+    .leaflet-container { z-index: 1; }
+  </style>
+</head>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0f1720;
+    --card: #0b1220;
+    --card-secondary: #101a2a;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --accent-secondary: #0d9668;
+    --glass: rgba(255, 255, 255, 0.05);
+    --text: #e6eef3;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --radius: 12px;
+    --shadow: 0 10px 40px rgba(2, 6, 23, 0.6);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Mobile First */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    font-size: 14px;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #071223 0%, #0a1a2a 100%);
+    color: var(--text);
+    padding: 1rem;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 100%;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--card), #07111a);
+    border-radius: var(--radius);
+    padding: 1rem;
+    box-shadow: var(--shadow);
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--glass);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), #22d3ee);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin: 0.5rem 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 400;
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab {
+    flex: 1;
+    min-width: 120px;
+    padding: 0.75rem 1rem;
+    background: var(--glass);
+    border: none;
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #022;
+    font-weight: 600;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card-secondary);
+    padding: 1.25rem;
+    border-radius: var(--radius);
+    margin-bottom: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .card h2 {
+    margin: 0 0 1rem 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card h2 i {
+    color: var(--accent);
+  }
+
+  /* Form */
+  .form-grid {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .label-help {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    transition: var(--transition);
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+  }
+
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+  }
+
+  .checkbox-group input {
+    width: auto;
+    transform: scale(1.2);
+  }
+
+  .row {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .row > * {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  /* Map */
+  #map {
+    height: 300px;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .map-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .map-select {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.6rem;
+    background: var(--glass);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .map-select label {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .map-select select {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .map-meta {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  .map-controls button {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--glass);
+    color: var(--text);
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.85rem;
+  }
+
+  .map-controls button:hover {
+    border-color: var(--accent);
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 0.875rem 1.5rem;
+    border-radius: 8px;
+    border: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+    color: #022;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+  }
+
+  .btn-secondary {
+    background: var(--glass);
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Results */
+  .result-display {
+    text-align: center;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
+    border-radius: var(--radius);
+    margin: 1rem 0;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+  }
+
+  .result-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 0.5rem 0;
+  }
+
+  .result-equivalent {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+  }
+
+  .result-metrics {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    text-align: left;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  .metric-card {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    padding: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .metric-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .metric-value {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-top: 0.35rem;
+  }
+
+  .metric-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  .data-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  .data-item {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    padding: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .data-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .data-value {
+    font-weight: 600;
+    margin-top: 0.35rem;
+  }
+
+  .data-note {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+  }
+
+  .stat-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .stat-card {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    padding: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .history-meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .scenario-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  /* Charts */
+  .chart-container {
+    position: relative;
+    height: 250px;
+    width: 100%;
+    margin: 1.5rem 0;
+  }
+
+  /* History */
+  .history-list {
+    list-style: none;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    padding: 0.875rem 1rem;
+    margin-bottom: 0.75rem;
+    background: var(--glass);
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .history-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .history-transport {
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .history-emission {
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .history-date {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .history-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .history-actions button {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+
+  /* AI Insight */
+  .ai-insight {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(59, 130, 246, 0.05));
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+  }
+
+  .ai-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .ai-content {
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .ai-loading {
+    color: var(--muted);
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Ranking */
+  .ranking-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .ranking-item {
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    background: var(--glass);
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: var(--transition);
+  }
+
+  .ranking-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .ranking-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--accent);
+    color: #022;
+    min-width: 30px;
+    text-align: center;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--glass);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-top: 0.75rem;
+  }
+
+  /* Loading State */
+  .loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    border-top-color: var(--accent);
+    animation: spin 1s ease-in-out infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Utility Classes */
+  .hidden {
+    display: none !important;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .mt-1 { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .mt-3 { margin-top: 1.5rem; }
+  .mb-1 { margin-bottom: 0.5rem; }
+  .mb-2 { margin-bottom: 1rem; }
+  .mb-3 { margin-bottom: 1.5rem; }
+
+  /* Responsive */
+  @media (min-width: 640px) {
+    html, body {
+      font-size: 16px;
+    }
+    
+    .container {
+      max-width: 640px;
+      padding: 1.5rem;
+    }
+    
+    .chart-container {
+      height: 300px;
+    }
+    
+    #map {
+      height: 350px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    body {
+      padding: 2rem;
+    }
+    
+    .container {
+      max-width: 768px;
+      padding: 2rem;
+    }
+    
+    .form-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container {
+      max-width: 1024px;
+    }
+    
+    .form-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .chart-container {
+      height: 350px;
+    }
+  }
+</style>
+
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>🌱 EcoTrip</h1>
+      <p class="subtitle">Calculadora Inteligente de Emissões de CO₂ com IA, Mapas e Histórico</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="calculator">📊 Calculadora</button>
+      <button class="tab" data-tab="history">📅 Histórico</button>
+      <button class="tab" data-tab="insights">📈 Insights</button>
+      <button class="tab" data-tab="ranking">🏆 Ranking</button>
+    </div>
+
+    <!-- Calculator Tab -->
+    <div id="calculator" class="tab-content active">
+      <div class="card">
+        <h2>📍 Mapa de Rotas</h2>
+        <div id="map"></div>
+        <div class="map-controls">
+          <button id="clear-route">🗑️ Limpar Rota</button>
+          <button id="use-distance">📏 Usar Distância</button>
+          <div class="map-select">
+            <label for="route-mode">Rota</label>
+            <select id="route-mode">
+              <option value="real" selected>Rota real (OSRM)</option>
+              <option value="straight">Linha reta</option>
+            </select>
+          </div>
+          <div style="flex: 1; text-align: right;">
+            <span id="map-distance-info" style="color: var(--accent); font-weight: 500;">0 km</span>
+            <span id="map-distance-meta" class="map-meta">-</span>
+          </div>
+        </div>
+      </div>
+
+      <form id="trip-form" class="card" autocomplete="off">
+        <h2>🚗 Simule sua Viagem</h2>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Modo de Transporte</label>
+            <select id="transport" name="transport" required>
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label>Distância (km)</label>
+            <input type="number" id="distance" name="distance" min="0" step="0.1" placeholder="Ex.: 120" required>
+            <span class="label-help">Ou use o mapa acima para calcular</span>
+          </div>
+          
+          <div class="form-group">
+            <label>Eficiência</label>
+            <select id="fuel" name="fuel">
+              <option value="default">Padrão (média)</option>
+              <option value="gasoline">Gasolina</option>
+              <option value="diesel">Diesel</option>
+              <option value="electric">Elétrico</option>
+              <option value="hybrid">Híbrido</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Escopo de Emissões</label>
+            <select id="scope" name="scope">
+              <option value="ttw">Tanque-à-roda (TTW)</option>
+              <option value="wtw">Poço-à-roda (WTW)</option>
+            </select>
+            <span class="label-help">WTW inclui produção e distribuição de energia.</span>
+          </div>
+
+          <div class="form-group">
+            <label>Incerteza do Cálculo</label>
+            <select id="uncertainty" name="uncertainty">
+              <option value="0.1">±10%</option>
+              <option value="0.15" selected>±15%</option>
+              <option value="0.2">±20%</option>
+            </select>
+            <span class="label-help">Faixa estimada de variação.</span>
+          </div>
+        </div>
+        
+        <div class="row">
+          <div class="checkbox-group">
+            <input type="checkbox" id="roundtrip" name="roundtrip">
+            <label for="roundtrip">Ida e Volta</label>
+          </div>
+          
+          <div class="form-group" style="flex: 1;">
+            <label>Passageiros</label>
+            <input type="number" id="passengers" name="passengers" min="1" value="1" step="1">
+          </div>
+          
+          <div class="form-group" style="flex: 1;">
+            <label>Frequência/mês</label>
+            <input type="number" id="frequency" name="frequency" min="1" value="1" step="1">
+          </div>
+        </div>
+        
+        <div class="text-center mt-2">
+          <button type="submit" class="btn btn-primary">
+            📊 Calcular Emissões
+          </button>
+        </div>
+      </form>
+      
+      <div id="calculator-result"></div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="history" class="tab-content hidden">
+      <div class="card">
+        <h2>📊 Resumo do Histórico</h2>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total-co2">0</div>
+            <div class="stat-label">Total de CO₂</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total-km">0</div>
+            <div class="stat-label">Distância total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-average-co2">0</div>
+            <div class="stat-label">Média por viagem</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-top-mode">-</div>
+            <div class="stat-label">Modo mais usado</div>
+          </div>
+        </div>
+        <p class="data-note">Resumo baseado nos últimos cálculos salvos.</p>
+      </div>
+
+      <div class="card">
+        <h2>📅 Histórico de Cálculos</h2>
+        <div class="history-list" id="historyList">
+          <!-- Histórico será carregado aqui -->
+        </div>
+        <div class="text-center mt-2">
+          <button id="clear-history" class="btn btn-secondary">Limpar Histórico</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>☁️ Sincronização</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Endpoint</label>
+            <input type="url" id="sync-endpoint" placeholder="https://exemplo.com/ecotrip-sync">
+          </div>
+          <div class="form-group">
+            <label>Token (opcional)</label>
+            <input type="password" id="sync-token" placeholder="Bearer ...">
+            <span class="label-help">Deixe vazio se não for necessário.</span>
+          </div>
+        </div>
+        <div class="row">
+          <button id="sync-push" class="btn btn-secondary">Enviar</button>
+          <button id="sync-pull" class="btn btn-secondary">Baixar</button>
+          <span id="sync-status" class="label-help">Configure um endpoint para sincronizar.</span>
+        </div>
+        <p class="data-note">O endpoint deve aceitar POST (envio) e GET (download) no formato EcoTrip.</p>
+      </div>
+    </div>
+
+    <!-- Insights Tab -->
+    <div id="insights" class="tab-content hidden">
+      <div class="card">
+        <h2>📈 Comparação de Transportes</h2>
+        <div class="chart-container">
+          <canvas id="co2Chart"></canvas>
+        </div>
+      </div>
+      
+      <div class="card">
+        <h2>📊 Evolução por Distância</h2>
+        <div class="chart-container">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+      
+      <div class="ai-insight">
+        <div class="ai-header">
+          <span>🤖</span>
+          <h3 style="margin: 0;">Análise Inteligente</h3>
+        </div>
+        <div id="aiInsight" class="ai-content">
+          <p class="ai-loading">Clique em "Calcular Emissões" para gerar uma análise...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🤖 OpenAI</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Ativar OpenAI</label>
+            <div class="checkbox-group">
+              <input type="checkbox" id="openai-enabled">
+              <label for="openai-enabled">Usar respostas da OpenAI</label>
+            </div>
+            <span class="label-help">Evite usar sua chave em produção no navegador.</span>
+          </div>
+
+          <div class="form-group">
+            <label>API Key</label>
+            <input type="password" id="openai-key" placeholder="sk-...">
+            <div class="checkbox-group">
+              <input type="checkbox" id="openai-remember">
+              <label for="openai-remember">Salvar chave localmente</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Modelo</label>
+            <select id="openai-model">
+              <option value="gpt-4.1-mini" selected>gpt-4.1-mini</option>
+              <option value="gpt-4.1">gpt-4.1</option>
+              <option value="gpt-4o-mini">gpt-4o-mini</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Endpoint</label>
+            <input type="url" id="openai-endpoint" placeholder="https://api.openai.com/v1/responses">
+            <span class="label-help">Você pode usar um proxy seguro aqui.</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="openai-test" class="btn btn-secondary">Testar conexão</button>
+          <span id="openai-status" class="label-help">OpenAI desativado.</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🔁 Simulador de Troca</h2>
+        <p id="scenario-baseline" class="scenario-note">Nenhuma simulação ainda. Faça um cálculo para comparar modos.</p>
+        <div class="form-group">
+          <label>Modo alternativo</label>
+          <select id="scenario-alt"></select>
+        </div>
+        <div class="text-center mt-2">
+          <button id="scenario-run" class="btn btn-secondary">Comparar com última simulação</button>
+        </div>
+        <div id="scenario-result" class="result-display hidden"></div>
+      </div>
+    </div>
+
+    <!-- Ranking Tab -->
+    <div id="ranking" class="tab-content hidden">
+      <div class="card">
+        <h2>🏆 Ranking de Sustentabilidade</h2>
+        <ul id="rankingList" class="ranking-list">
+          <!-- Ranking será carregado aqui -->
+        </ul>
+      </div>
+      
+      <div class="card">
+        <h2>🌳 Compensação Ambiental</h2>
+        <div id="compensation" class="result-display">
+          <p>Suas emissões equivalem a:</p>
+          <div class="row" style="justify-content: center; gap: 2rem; margin: 1.5rem 0;">
+            <div class="text-center">
+              <div class="result-value" style="color: var(--accent);" id="trees-count">0</div>
+              <p class="result-equivalent">árvores para compensar</p>
+            </div>
+            <div class="text-center">
+              <div class="result-value" style="color: var(--warning);" id="solar-count">0</div>
+              <p class="result-equivalent">kWh de energia solar</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📦 Base de Dados</h2>
+        <div class="data-grid">
+          <div class="data-item">
+            <div class="data-label">Versão</div>
+            <div class="data-value" id="data-version">-</div>
+          </div>
+          <div class="data-item">
+            <div class="data-label">Atualização</div>
+            <div class="data-value" id="data-updated">-</div>
+          </div>
+          <div class="data-item">
+            <div class="data-label">Escopo atual</div>
+            <div class="data-value" id="data-scope">-</div>
+          </div>
+          <div class="data-item">
+            <div class="data-label">Incerteza</div>
+            <div class="data-value" id="data-uncertainty">-</div>
+          </div>
+        </div>
+        <p class="data-note" id="data-sources">Fontes: -</p>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p>🌍 EcoTrip v2.1 | Projeto Educacional DIO | Dados para fins didáticos</p>
+      <div class="footer-actions">
+        <button id="export-data" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+          📥 Exportar JSON
+        </button>
+        <button id="export-csv" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+          🧾 Exportar CSV
+        </button>
+        <button id="install-app" class="btn btn-secondary hidden" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+          📲 Instalar App
+        </button>
+        <button id="reset-all" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+          🔄 Resetar
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Bibliotecas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // ========== CONFIGURAÇÃO INICIAL ==========
+    const ECO_DATA = {
+      meta: {
+        version: "2026.02",
+        updatedAt: "2026-02-07",
+        uncertaintyDefault: 0.15,
+        scopeDefault: "ttw",
+        sources: [
+          "IPCC 2019",
+          "EPA (EUA)",
+          "ANP (BR)",
+          "UIC / World Bank",
+          "ICAO 2020"
+        ],
+        notes: "Valores médios com finalidade educacional."
+      },
+      scopes: {
+        ttw: { label: "Tanque-à-roda (TTW)" },
+        wtw: { label: "Poço-à-roda (WTW)" }
+      },
+      modes: {
+        car: { label: "🚗 Carro (gasolina)", factor: 0.192, wtwMultiplier: 1.2, costPerKm: 0.75, costModel: "per_vehicle", avgSpeed: 40 },
+        car_diesel: { label: "🚗 Carro (diesel)", factor: 0.171, wtwMultiplier: 1.18, costPerKm: 0.7, costModel: "per_vehicle", avgSpeed: 40 },
+        car_electric: { label: "⚡ Carro (elétrico)", factor: 0.053, wtwMultiplier: 1.35, costPerKm: 0.45, costModel: "per_vehicle", avgSpeed: 40 },
+        car_hybrid: { label: "🔋 Carro (híbrido)", factor: 0.105, wtwMultiplier: 1.12, costPerKm: 0.6, costModel: "per_vehicle", avgSpeed: 40 },
+        bus: { label: "🚌 Ônibus", factor: 0.105, wtwMultiplier: 1.1, costPerKm: 0.2, costModel: "per_passenger", avgSpeed: 25 },
+        train: { label: "🚆 Trem/Metrô", factor: 0.041, wtwMultiplier: 1.05, costPerKm: 0.25, costModel: "per_passenger", avgSpeed: 45 },
+        motorcycle: { label: "🏍️ Moto", factor: 0.103, wtwMultiplier: 1.15, costPerKm: 0.35, costModel: "per_vehicle", avgSpeed: 50 },
+        plane_short: { label: "✈️ Avião (curta)", factor: 0.255, wtwMultiplier: 1.15, costPerKm: 0.85, costModel: "per_passenger", avgSpeed: 500 },
+        plane_long: { label: "✈️ Avião (longa)", factor: 0.158, wtwMultiplier: 1.12, costPerKm: 0.65, costModel: "per_passenger", avgSpeed: 800 },
+        bicycle: { label: "🚲 Bicicleta", factor: 0.0, wtwMultiplier: 1.0, costPerKm: 0.05, costModel: "per_passenger", avgSpeed: 15 },
+        walking: { label: "🚶 A pé", factor: 0.0, wtwMultiplier: 1.0, costPerKm: 0.0, costModel: "per_passenger", avgSpeed: 5 },
+        ev_scooter: { label: "🛴 Patinete Elétrico", factor: 0.03, wtwMultiplier: 1.2, costPerKm: 0.08, costModel: "per_passenger", avgSpeed: 20 }
+      },
+      fuelFactors: {
+        default: 1.0,
+        gasoline: 1.2,
+        diesel: 0.9,
+        electric: 0.3,
+        hybrid: 0.6
+      }
+    };
+
+    const CONFIG = {
+      precision: 2,
+      co2PerTree: 21,
+      solarPerKwh: 0.4,
+      historyLimit: 20,
+      currency: "R$"
+    };
+
+    // ========== ESTADO DA APLICAÇÃO ==========
+    let state = {
+      currentEmission: 0,
+      history: [],
+      lastCalculation: null,
+      config: {
+        scope: ECO_DATA.meta.scopeDefault,
+        uncertainty: ECO_DATA.meta.uncertaintyDefault,
+        openaiEnabled: false,
+        openaiModel: "gpt-4.1-mini",
+        openaiEndpoint: "https://api.openai.com/v1/responses",
+        openaiKey: "",
+        openaiRemember: false,
+        syncEndpoint: "",
+        syncToken: ""
+      },
+      installPrompt: null,
+      map: null,
+      markers: [],
+      charts: {
+        bar: null,
+        line: null
+      },
+      mapDistance: 0,
+      mapDuration: 0,
+      mapDistanceSource: '',
+      routeRequestId: 0
+    };
+
+    // ========== LOCAL STORAGE ==========
+    class StorageManager {
+      static KEY = 'ecotrip_history';
+      
+      static saveHistory(history) {
+        try {
+          localStorage.setItem(this.KEY, JSON.stringify(history));
+          return true;
+        } catch (e) {
+          console.error('Erro ao salvar:', e);
+          return false;
+        }
+      }
+      
+      static loadHistory() {
+        try {
+          const data = localStorage.getItem(this.KEY);
+          return data ? JSON.parse(data) : [];
+        } catch (e) {
+          console.error('Erro ao carregar:', e);
+          return [];
+        }
+      }
+      
+      static clearHistory() {
+        localStorage.removeItem(this.KEY);
+      }
+      
+      static saveConfig(key, value) {
+        localStorage.setItem(`ecotrip_${key}`, value);
+      }
+      
+      static loadConfig(key) {
+        return localStorage.getItem(`ecotrip_${key}`);
+      }
+    }
+
+    // ========== CALCULADORA ==========
+    class Calculator {
+      static kmToKgCO2(distance, modeKey, passengers = 1, roundtrip = false, fuelType = 'default', frequency = 1, scope = 'ttw') {
+        const mode = ECO_DATA.modes[modeKey];
+        if (!mode) return 0;
+
+        const fuelFactor = ECO_DATA.fuelFactors[fuelType] || 1.0;
+        const legs = roundtrip ? 2 : 1;
+        const totalDistance = distance * legs * frequency;
+        const scopeMultiplier = scope === 'wtw' ? (mode.wtwMultiplier || 1.0) : 1.0;
+        const totalKg = totalDistance * mode.factor * fuelFactor * scopeMultiplier;
+
+        return totalKg / Math.max(1, passengers);
+      }
+
+      static formatKg(value) {
+        return `${Calculator.formatNumber(value)} kg CO₂`;
+      }
+
+      static formatNumber(value) {
+        return Number(value).toFixed(CONFIG.precision);
+      }
+
+      static toTrees(co2Kg) {
+        return (co2Kg / CONFIG.co2PerTree).toFixed(1);
+      }
+
+      static toSolarKwh(co2Kg) {
+        return (co2Kg / CONFIG.solarPerKwh).toFixed(1);
+      }
+
+      static withUncertainty(value, pct) {
+        const uncertainty = Math.max(0, Number(pct) || 0);
+        return {
+          min: value * (1 - uncertainty),
+          max: value * (1 + uncertainty)
+        };
+      }
+
+      static estimateCost(distance, modeKey, passengers = 1, roundtrip = false, frequency = 1) {
+        const mode = ECO_DATA.modes[modeKey];
+        if (!mode) return 0;
+
+        const legs = roundtrip ? 2 : 1;
+        const totalDistance = distance * legs * frequency;
+        const baseCost = totalDistance * (mode.costPerKm || 0);
+
+        if (mode.costModel === 'per_vehicle') {
+          return baseCost / Math.max(1, passengers);
+        }
+        return baseCost;
+      }
+
+      static estimateTimeHours(distance, modeKey, roundtrip = false, frequency = 1) {
+        const mode = ECO_DATA.modes[modeKey];
+        if (!mode) return 0;
+
+        const legs = roundtrip ? 2 : 1;
+        const totalDistance = distance * legs * frequency;
+        const speed = mode.avgSpeed || 1;
+        return totalDistance / speed;
+      }
+
+      static formatCurrency(value) {
+        return `${CONFIG.currency} ${Number(value).toFixed(2)}`;
+      }
+
+      static formatTimeHours(hours) {
+        if (!Number.isFinite(hours)) return '-';
+        const totalMinutes = Math.round(hours * 60);
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        if (h <= 0) return `${m} min`;
+        return `${h}h ${m}min`;
+      }
+    }
+
+    // ========== MAPA ==========
+    class MapManager {
+      static init() {
+        if (state.map) return;
+        
+        // Criar mapa
+        state.map = L.map('map').setView([-23.550, -46.633], 12);
+        
+        // Adicionar tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 18
+        }).addTo(state.map);
+        
+        // Adicionar evento de clique
+        state.map.on('click', (e) => {
+          this.handleMapClick(e);
+        });
+        
+        // Adicionar marcador inicial
+        const marker = L.marker([-23.550, -46.633]).addTo(state.map);
+        marker.bindPopup("<b>Ponto de partida</b><br>Clique para adicionar destino").openPopup();
+        state.markers.push(marker);
+      }
+      
+      static handleMapClick(e) {
+        if (state.markers.length >= 2) {
+          state.markers.forEach(marker => state.map.removeLayer(marker));
+          state.markers = [];
+        }
+        
+        const marker = L.marker(e.latlng).addTo(state.map);
+        state.markers.push(marker);
+        
+        if (state.markers.length === 2) {
+          this.calculateDistance();
+        }
+        
+        const distanceInfoEl = document.getElementById('map-distance-info');
+        const distanceMetaEl = document.getElementById('map-distance-meta');
+        if (distanceInfoEl) {
+          distanceInfoEl.textContent = state.markers.length === 2 ? 'Calculando...' : `${state.markers.length}/2 pontos`;
+        }
+        if (distanceMetaEl && state.markers.length < 2) {
+          distanceMetaEl.textContent = '-';
+        }
+      }
+      
+      static async calculateDistance() {
+        if (state.markers.length !== 2) return;
+        
+        const point1 = state.markers[0].getLatLng();
+        const point2 = state.markers[1].getLatLng();
+
+        const routeMode = document.getElementById('route-mode')?.value || 'real';
+        const transportKey = document.getElementById('transport')?.value || '';
+        const forceStraight = routeMode === 'straight' || MapManager.shouldForceStraight(transportKey);
+
+        const requestId = ++state.routeRequestId;
+        const distanceInfoEl = document.getElementById('map-distance-info');
+        const distanceMetaEl = document.getElementById('map-distance-meta');
+        if (distanceInfoEl) distanceInfoEl.textContent = 'Calculando...';
+        if (distanceMetaEl) distanceMetaEl.textContent = '...';
+
+        if (!forceStraight) {
+          try {
+            const profile = MapManager.getRouteProfile(transportKey);
+            const result = await MapManager.calculateRouteDistance(point1, point2, profile);
+            if (requestId !== state.routeRequestId) return;
+
+            state.mapDistance = result.distanceKm;
+            state.mapDuration = result.durationMin;
+            state.mapDistanceSource = `Rota real (${profile})`;
+            MapManager.updateDistanceDisplay(state.mapDistance, state.mapDistanceSource, state.mapDuration);
+            MapManager.drawRouteLine(result.coordinates, false);
+            document.getElementById('distance').value = state.mapDistance;
+            return;
+          } catch (error) {
+            // fallback para linha reta
+          }
+        }
+
+        const straight = MapManager.calculateStraightDistance(point1, point2);
+        if (requestId !== state.routeRequestId) return;
+
+        state.mapDistance = straight.distanceKm;
+        state.mapDuration = 0;
+        state.mapDistanceSource = forceStraight ? 'Linha reta' : 'Linha reta (fallback)';
+        MapManager.updateDistanceDisplay(state.mapDistance, state.mapDistanceSource, state.mapDuration);
+        MapManager.drawRouteLine(straight.coordinates, true);
+        document.getElementById('distance').value = state.mapDistance;
+      }
+
+      static calculateStraightDistance(point1, point2) {
+        const R = 6371; // Raio da Terra em km
+        const dLat = (point2.lat - point1.lat) * Math.PI / 180;
+        const dLon = (point2.lng - point1.lng) * Math.PI / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(point1.lat * Math.PI / 180) * Math.cos(point2.lat * Math.PI / 180) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const distance = R * c;
+
+        return {
+          distanceKm: parseFloat(distance.toFixed(1)),
+          coordinates: [
+            [point1.lat, point1.lng],
+            [point2.lat, point2.lng]
+          ]
+        };
+      }
+
+      static async calculateRouteDistance(point1, point2, profile = 'driving') {
+        const coordinates = `${point1.lng},${point1.lat};${point2.lng},${point2.lat}`;
+        const url = `https://router.project-osrm.org/route/v1/${profile}/${coordinates}?overview=full&geometries=geojson`;
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error('OSRM indisponível');
+        }
+        const data = await response.json();
+        if (!data.routes || !data.routes.length) {
+          throw new Error('Rota não encontrada');
+        }
+        const route = data.routes[0];
+        const distanceKm = parseFloat((route.distance / 1000).toFixed(1));
+        const durationMin = route.duration ? Math.round(route.duration / 60) : 0;
+
+        const coords = route.geometry?.coordinates?.map(([lng, lat]) => [lat, lng]) || [
+          [point1.lat, point1.lng],
+          [point2.lat, point2.lng]
+        ];
+
+        return {
+          distanceKm,
+          durationMin,
+          coordinates: coords
+        };
+      }
+
+      static getRouteProfile(transportKey) {
+        const mapping = {
+          bicycle: 'cycling',
+          walking: 'walking',
+          ev_scooter: 'cycling'
+        };
+        return mapping[transportKey] || 'driving';
+      }
+
+      static shouldForceStraight(transportKey) {
+        return ['plane_short', 'plane_long', 'train'].includes(transportKey);
+      }
+
+      static updateDistanceDisplay(distanceKm, sourceLabel, durationMin) {
+        const distanceInfoEl = document.getElementById('map-distance-info');
+        const distanceMetaEl = document.getElementById('map-distance-meta');
+        if (distanceInfoEl) distanceInfoEl.textContent = `${distanceKm} km`;
+        if (distanceMetaEl) {
+          const timeText = durationMin ? ` • ${durationMin} min` : '';
+          distanceMetaEl.textContent = `${sourceLabel}${timeText}`;
+        }
+      }
+
+      static drawRouteLine(coords, dashed) {
+        if (window.routeLine) {
+          state.map.removeLayer(window.routeLine);
+        }
+        window.routeLine = L.polyline(coords, {
+          color: '#10b981',
+          weight: 4,
+          opacity: 0.8,
+          dashArray: dashed ? '8, 10' : undefined
+        }).addTo(state.map);
+      }
+      
+      static clearRoute() {
+        if (window.routeLine) {
+          state.map.removeLayer(window.routeLine);
+          window.routeLine = null;
+        }
+        
+        state.markers.forEach(marker => state.map.removeLayer(marker));
+        state.markers = [];
+        state.mapDistance = 0;
+        state.mapDuration = 0;
+        state.mapDistanceSource = '';
+        document.getElementById('map-distance-info').textContent = '0 km';
+        document.getElementById('map-distance-meta').textContent = '-';
+        document.getElementById('distance').value = '';
+      }
+    }
+
+    // ========== GRÁFICOS ==========
+    class ChartManager {
+      static initBarChart(ctx, labels, data, currentMode) {
+        if (state.charts.bar) {
+          state.charts.bar.destroy();
+        }
+        
+        const colors = labels.map((_, i) => {
+          const modeKey = Object.keys(ECO_DATA.modes)[i];
+          const mode = ECO_DATA.modes[modeKey];
+          // Destacar o modo atual
+          if (mode.label.includes(currentMode.split('(')[0].trim())) {
+            return '#10b981';
+          }
+          return i % 2 === 0 ? 'rgba(59, 130, 246, 0.7)' : 'rgba(139, 92, 246, 0.7)';
+        });
+        
+        state.charts.bar = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels.map(label => {
+              // Encurtar labels muito longos
+              if (label.length > 15) return label.substring(0, 12) + '...';
+              return label;
+            }),
+            datasets: [{
+              label: 'kg CO₂',
+              data: data,
+              backgroundColor: colors,
+              borderColor: 'rgba(255, 255, 255, 0.3)',
+              borderWidth: 1,
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (context) => `${context.parsed.y.toFixed(2)} kg CO₂`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                ticks: { color: '#94a3b8' }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { 
+                  color: '#94a3b8',
+                  maxRotation: 45,
+                  minRotation: 45
+                }
+              }
+            }
+          }
+        });
+      }
+      
+      static initLineChart(ctx, distances, emissions) {
+        if (state.charts.line) {
+          state.charts.line.destroy();
+        }
+        
+        state.charts.line = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: distances.map(d => `${d} km`),
+            datasets: [{
+              label: 'Emissões de CO₂',
+              data: emissions,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4,
+              pointBackgroundColor: '#10b981',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { 
+                display: true,
+                labels: { color: '#94a3b8' }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                ticks: { 
+                  color: '#94a3b8',
+                  callback: value => `${value} kg`
+                }
+              },
+              x: {
+                grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                ticks: { color: '#94a3b8' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // ========== IA (OpenAI ou simulada) ==========
+    class OpenAIService {
+      static async requestCompletion(prompt) {
+        const endpoint = state.config.openaiEndpoint || 'https://api.openai.com/v1/responses';
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${state.config.openaiKey}`
+          },
+          body: JSON.stringify({
+            model: state.config.openaiModel,
+            input: prompt,
+            max_output_tokens: 240
+          })
+        });
+
+        if (!response.ok) {
+          let message = `HTTP ${response.status}`;
+          try {
+            const errorBody = await response.json();
+            if (errorBody?.error?.message) {
+              message = errorBody.error.message;
+            }
+          } catch (err) {
+            // ignore parsing error
+          }
+          throw new Error(message);
+        }
+
+        const data = await response.json();
+        const text = OpenAIService.extractText(data);
+        if (!text) {
+          throw new Error('Resposta vazia da OpenAI.');
+        }
+        return text.trim();
+      }
+
+      static extractText(data) {
+        if (!data) return '';
+        if (typeof data.output_text === 'string') return data.output_text;
+        if (Array.isArray(data.output)) {
+          const chunks = [];
+          data.output.forEach(item => {
+            if (Array.isArray(item.content)) {
+              item.content.forEach(content => {
+                if (content.type === 'output_text' && content.text) {
+                  chunks.push(content.text);
+                }
+              });
+            }
+          });
+          if (chunks.length) return chunks.join('');
+        }
+        return '';
+      }
+    }
+
+    class AIService {
+      static buildPrompt(emissionData) {
+        return `Você é um consultor ambiental. Em português, gere uma análise curta (máximo 100 palavras) para a viagem abaixo. Inclua 2 recomendações práticas e 1 ação rápida.\\n\\nDados:\\n- Transporte: ${emissionData.transport}\\n- Emissões: ${emissionData.emission} kg CO₂\\n- Distância: ${emissionData.distance} km\\n- Escopo: ${emissionData.scopeLabel}\\n- Incerteza: ±${emissionData.uncertaintyPct}%`;
+      }
+
+      static async generateInsight(emissionData) {
+        const aiElement = document.getElementById('aiInsight');
+        aiElement.innerHTML = '<div class="ai-loading"><span class="loading"></span> Gerando análise inteligente...</div>';
+
+        const useOpenAI = state.config.openaiEnabled && state.config.openaiKey;
+        if (state.config.openaiEnabled && !state.config.openaiKey) {
+          UI.setOpenAIStatus('OpenAI ativado, mas sem chave.', true);
+        }
+        if (useOpenAI) {
+          try {
+            const prompt = AIService.buildPrompt(emissionData);
+            const responseText = await OpenAIService.requestCompletion(prompt);
+            const safeText = UI.escapeHTML(responseText).replace(/\n/g, '<br>');
+            aiElement.innerHTML = `<p>${safeText}</p>`;
+            UI.setOpenAIStatus('OpenAI ativo e respondendo.');
+            return;
+          } catch (error) {
+            UI.setOpenAIStatus(`Falha na OpenAI: ${error.message}`, true);
+          }
+        }
+
+        // Usar respostas pré-definidas (fallback)
+        await new Promise(resolve => setTimeout(resolve, 700));
+
+        const emission = Number(emissionData.emission);
+        const transport = emissionData.transport;
+
+        let insight = '';
+
+        if (emission < 5) {
+          insight = `🌱 <strong>Excelente escolha!</strong> Usar ${transport} resulta em apenas ${emissionData.emission} kg de CO₂. Continue assim! Você está contribuindo significativamente para um planeta mais limpo.`;
+        } else if (emission < 20) {
+          insight = `📊 <strong>Bom resultado!</strong> Com ${emissionData.emission} kg de CO₂, sua viagem tem impacto moderado. Dica: considerar carona solidária poderia reduzir ainda mais suas emissões.`;
+        } else if (emission < 50) {
+          insight = `⚠️ <strong>Impacto moderado-alto.</strong> ${emissionData.emission} kg de CO₂ é considerável. Sugestões: 1) Use transporte público 1-2 vezes por semana 2) Otimize rotas 3) Considere veículos mais eficientes.`;
+        } else {
+          insight = `🔥 <strong>Alto impacto ambiental.</strong> ${emissionData.emission} kg de CO₂ é significativo. Recomendações urgentes: 1) Migre para transporte público 2) Avalie carros elétricos/híbridos 3) Compense plantando ${Calculator.toTrees(emission)} árvores.`;
+        }
+
+        // Adicionar análise contextual
+        insight += `<br><br><small>💡 Dica: Cada árvore plantada compensa ~${CONFIG.co2PerTree} kg CO₂/ano. Sua viagem requer ${Calculator.toTrees(emission)} árvores para compensação anual.</small>`;
+
+        aiElement.innerHTML = `<p>${insight}</p>`;
+      }
+    }
+
+    // ========== INTERFACE ==========
+    class UI {
+      static init() {
+        // Preencher select de transportes e cenário
+        const transportSelect = document.getElementById('transport');
+        const scenarioSelect = document.getElementById('scenario-alt');
+        Object.keys(ECO_DATA.modes).forEach(key => {
+          const mode = ECO_DATA.modes[key];
+          const option = document.createElement('option');
+          option.value = key;
+          option.textContent = mode.label;
+          transportSelect.appendChild(option);
+
+          if (scenarioSelect) {
+            const optionScenario = document.createElement('option');
+            optionScenario.value = key;
+            optionScenario.textContent = mode.label;
+            scenarioSelect.appendChild(optionScenario);
+          }
+        });
+
+        // Configurar preferências
+        UI.initConfig();
+        UI.initAISettings();
+        UI.initSyncSettings();
+
+        // Configurar tabs
+        document.querySelectorAll('.tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            const tabId = tab.dataset.tab;
+            UI.switchTab(tabId);
+          });
+        });
+
+        // Configurar formulário
+        document.getElementById('trip-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          UI.handleSubmit();
+        });
+
+        // Configurar botões do mapa
+        document.getElementById('clear-route').addEventListener('click', MapManager.clearRoute);
+        document.getElementById('use-distance').addEventListener('click', () => {
+          if (state.mapDistance > 0) {
+            document.getElementById('distance').value = state.mapDistance;
+            alert(`Distância de ${state.mapDistance} km definida!`);
+          } else {
+            alert('Primeiro defina dois pontos no mapa.');
+          }
+        });
+        const routeModeEl = document.getElementById('route-mode');
+        if (routeModeEl) {
+          routeModeEl.addEventListener('change', () => {
+            if (state.markers.length === 2) {
+              MapManager.calculateDistance();
+            }
+          });
+        }
+        transportSelect.addEventListener('change', () => {
+          if (state.markers.length === 2) {
+            MapManager.calculateDistance();
+          }
+        });
+
+        // Configurar botões de ação
+        document.getElementById('clear-history').addEventListener('click', UI.clearHistory);
+        document.getElementById('export-data').addEventListener('click', UI.exportData);
+        document.getElementById('export-csv').addEventListener('click', UI.exportCSV);
+        document.getElementById('reset-all').addEventListener('click', UI.resetAll);
+        document.getElementById('scenario-run').addEventListener('click', UI.runScenario);
+
+        // Carregar histórico
+        state.history = StorageManager.loadHistory().map(UI.hydrateHistoryEntry);
+        if (state.history.length > CONFIG.historyLimit) {
+          state.history = state.history.slice(0, CONFIG.historyLimit);
+          StorageManager.saveHistory(state.history);
+        }
+        if (state.history.length > 0) {
+          state.lastCalculation = state.history[0];
+        }
+        UI.renderHistory();
+        UI.renderStats();
+        UI.updateScenarioBaseline();
+        UI.updateDataPanel();
+
+        // Inicializar mapa
+        MapManager.init();
+
+        // Inicializar PWA
+        UI.initPWA();
+
+        // Inicializar com dados de exemplo
+        setTimeout(() => {
+          if (state.history.length === 0) {
+            UI.showWelcomeMessage();
+          }
+        }, 500);
+      }
+      
+      static showWelcomeMessage() {
+        const aiElement = document.getElementById('aiInsight');
+        aiElement.innerHTML = `
+          <p>👋 <strong>Bem-vindo ao EcoTrip!</strong></p>
+          <p>Simule viagens para calcular emissões de CO₂ e receba insights inteligentes sobre como reduzir seu impacto ambiental.</p>
+          <p><small>💡 Comece selecionando um transporte e uma distância na aba "Calculadora".</small></p>
+        `;
+      }
+      
+      static switchTab(tabId) {
+        // Atualizar tabs ativas
+        document.querySelectorAll('.tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.tab === tabId);
+        });
+        
+        // Mostrar conteúdo da tab
+        document.querySelectorAll('.tab-content').forEach(c => {
+          c.classList.toggle('hidden', c.id !== tabId);
+        });
+        
+        // Redimensionar gráficos se necessário
+        if (tabId === 'insights') {
+          setTimeout(() => {
+            if (state.charts.bar) state.charts.bar.resize();
+            if (state.charts.line) state.charts.line.resize();
+          }, 100);
+        }
+      }
+
+      static initConfig() {
+        const savedScope = StorageManager.loadConfig('scope');
+        const savedUncertainty = parseFloat(StorageManager.loadConfig('uncertainty'));
+
+        if (savedScope && ECO_DATA.scopes[savedScope]) {
+          state.config.scope = savedScope;
+        }
+        if (!Number.isNaN(savedUncertainty)) {
+          state.config.uncertainty = savedUncertainty;
+        }
+
+        const scopeSelect = document.getElementById('scope');
+        if (scopeSelect) {
+          scopeSelect.value = state.config.scope;
+          scopeSelect.addEventListener('change', (event) => {
+            state.config.scope = event.target.value;
+            StorageManager.saveConfig('scope', state.config.scope);
+            UI.updateDataPanel();
+          });
+        }
+
+        const uncertaintySelect = document.getElementById('uncertainty');
+        if (uncertaintySelect) {
+          uncertaintySelect.value = String(state.config.uncertainty);
+          uncertaintySelect.addEventListener('change', (event) => {
+            state.config.uncertainty = parseFloat(event.target.value) || ECO_DATA.meta.uncertaintyDefault;
+            StorageManager.saveConfig('uncertainty', state.config.uncertainty);
+            UI.updateDataPanel();
+          });
+        }
+      }
+
+      static initAISettings() {
+        const savedEnabled = StorageManager.loadConfig('openai_enabled') === 'true';
+        const savedModel = StorageManager.loadConfig('openai_model');
+        const savedEndpoint = StorageManager.loadConfig('openai_endpoint');
+        const savedRemember = StorageManager.loadConfig('openai_remember') === 'true';
+        const savedKey = StorageManager.loadConfig('openai_key');
+
+        state.config.openaiEnabled = savedEnabled;
+        state.config.openaiModel = savedModel || state.config.openaiModel;
+        state.config.openaiEndpoint = savedEndpoint || state.config.openaiEndpoint;
+        state.config.openaiRemember = savedRemember;
+        state.config.openaiKey = savedRemember ? (savedKey || '') : '';
+        if (!state.config.openaiRemember && savedKey) {
+          StorageManager.saveConfig('openai_key', '');
+        }
+
+        const enabledEl = document.getElementById('openai-enabled');
+        const keyEl = document.getElementById('openai-key');
+        const rememberEl = document.getElementById('openai-remember');
+        const modelEl = document.getElementById('openai-model');
+        const endpointEl = document.getElementById('openai-endpoint');
+        const testEl = document.getElementById('openai-test');
+
+        if (enabledEl) {
+          enabledEl.checked = state.config.openaiEnabled;
+          enabledEl.addEventListener('change', (event) => {
+            state.config.openaiEnabled = event.target.checked;
+            StorageManager.saveConfig('openai_enabled', state.config.openaiEnabled);
+            UI.setOpenAIStatus(state.config.openaiEnabled ? 'OpenAI ativado.' : 'OpenAI desativado.');
+          });
+        }
+
+        if (keyEl) {
+          keyEl.value = state.config.openaiKey || '';
+          keyEl.addEventListener('input', (event) => {
+            state.config.openaiKey = event.target.value.trim();
+            if (state.config.openaiRemember) {
+              StorageManager.saveConfig('openai_key', state.config.openaiKey);
+            }
+          });
+        }
+
+        if (rememberEl) {
+          rememberEl.checked = state.config.openaiRemember;
+          rememberEl.addEventListener('change', (event) => {
+            state.config.openaiRemember = event.target.checked;
+            StorageManager.saveConfig('openai_remember', state.config.openaiRemember);
+            if (!state.config.openaiRemember) {
+              StorageManager.saveConfig('openai_key', '');
+            } else if (state.config.openaiKey) {
+              StorageManager.saveConfig('openai_key', state.config.openaiKey);
+            }
+          });
+        }
+
+        if (modelEl) {
+          modelEl.value = state.config.openaiModel;
+          modelEl.addEventListener('change', (event) => {
+            state.config.openaiModel = event.target.value;
+            StorageManager.saveConfig('openai_model', state.config.openaiModel);
+          });
+        }
+
+        if (endpointEl) {
+          endpointEl.value = state.config.openaiEndpoint;
+          endpointEl.addEventListener('change', (event) => {
+            state.config.openaiEndpoint = event.target.value.trim() || state.config.openaiEndpoint;
+            StorageManager.saveConfig('openai_endpoint', state.config.openaiEndpoint);
+          });
+        }
+
+        if (testEl) {
+          testEl.addEventListener('click', UI.testOpenAIConnection);
+        }
+
+        const statusText = state.config.openaiEnabled
+          ? (state.config.openaiKey ? 'OpenAI ativado.' : 'OpenAI ativado, mas sem chave.')
+          : 'OpenAI desativado.';
+        UI.setOpenAIStatus(statusText, state.config.openaiEnabled && !state.config.openaiKey);
+      }
+
+      static initSyncSettings() {
+        const savedEndpoint = StorageManager.loadConfig('sync_endpoint') || '';
+        const savedToken = StorageManager.loadConfig('sync_token') || '';
+
+        state.config.syncEndpoint = savedEndpoint;
+        state.config.syncToken = savedToken;
+
+        const endpointEl = document.getElementById('sync-endpoint');
+        const tokenEl = document.getElementById('sync-token');
+        const pushEl = document.getElementById('sync-push');
+        const pullEl = document.getElementById('sync-pull');
+
+        if (endpointEl) {
+          endpointEl.value = state.config.syncEndpoint;
+          endpointEl.addEventListener('change', (event) => {
+            state.config.syncEndpoint = event.target.value.trim();
+            StorageManager.saveConfig('sync_endpoint', state.config.syncEndpoint);
+          });
+        }
+
+        if (tokenEl) {
+          tokenEl.value = state.config.syncToken;
+          tokenEl.addEventListener('input', (event) => {
+            state.config.syncToken = event.target.value.trim();
+            StorageManager.saveConfig('sync_token', state.config.syncToken);
+          });
+        }
+
+        if (pushEl) pushEl.addEventListener('click', UI.syncPush);
+        if (pullEl) pullEl.addEventListener('click', UI.syncPull);
+
+        if (state.config.syncEndpoint) {
+          UI.setSyncStatus('Endpoint configurado. Pronto para sincronizar.');
+        }
+      }
+
+      static setOpenAIStatus(message, isError = false) {
+        const statusEl = document.getElementById('openai-status');
+        if (!statusEl) return;
+        statusEl.textContent = message;
+        statusEl.style.color = isError ? 'var(--danger)' : 'var(--muted)';
+      }
+
+      static setSyncStatus(message, isError = false) {
+        const statusEl = document.getElementById('sync-status');
+        if (!statusEl) return;
+        statusEl.textContent = message;
+        statusEl.style.color = isError ? 'var(--danger)' : 'var(--muted)';
+      }
+
+      static escapeHTML(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      static initPWA() {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('sw.js').catch(() => {
+            console.warn('Service Worker não registrado.');
+          });
+        }
+
+        const installButton = document.getElementById('install-app');
+        window.addEventListener('beforeinstallprompt', (event) => {
+          event.preventDefault();
+          state.installPrompt = event;
+          if (installButton) {
+            installButton.classList.remove('hidden');
+          }
+        });
+
+        if (installButton) {
+          installButton.addEventListener('click', async () => {
+            if (!state.installPrompt) return;
+            state.installPrompt.prompt();
+            await state.installPrompt.userChoice;
+            state.installPrompt = null;
+            installButton.classList.add('hidden');
+          });
+        }
+      }
+
+      static updateDataPanel() {
+        const versionEl = document.getElementById('data-version');
+        const updatedEl = document.getElementById('data-updated');
+        const scopeEl = document.getElementById('data-scope');
+        const uncertaintyEl = document.getElementById('data-uncertainty');
+        const sourcesEl = document.getElementById('data-sources');
+
+        if (versionEl) versionEl.textContent = ECO_DATA.meta.version;
+
+        if (updatedEl) {
+          const parsedDate = new Date(ECO_DATA.meta.updatedAt);
+          updatedEl.textContent = Number.isNaN(parsedDate.getTime())
+            ? ECO_DATA.meta.updatedAt
+            : parsedDate.toLocaleDateString('pt-BR');
+        }
+
+        if (scopeEl) {
+          scopeEl.textContent = ECO_DATA.scopes[state.config.scope]?.label || state.config.scope;
+        }
+
+        if (uncertaintyEl) {
+          uncertaintyEl.textContent = `±${Math.round(state.config.uncertainty * 100)}%`;
+        }
+
+        if (sourcesEl) {
+          sourcesEl.textContent = `Fontes: ${ECO_DATA.meta.sources.join(' • ')} • ${ECO_DATA.meta.notes}`;
+        }
+      }
+
+      static hydrateHistoryEntry(entry) {
+        const normalized = { ...entry };
+        normalized.emission = Number(normalized.emission) || 0;
+        normalized.distance = Number(normalized.distance) || 0;
+        normalized.passengers = Number(normalized.passengers) || 1;
+        normalized.frequency = Number(normalized.frequency) || 1;
+        normalized.fuel = normalized.fuel || 'default';
+        normalized.roundtrip = Boolean(normalized.roundtrip);
+        normalized.scope = normalized.scope || state.config.scope;
+        if (!ECO_DATA.scopes[normalized.scope]) {
+          normalized.scope = state.config.scope;
+        }
+        const uncertaintyValue = parseFloat(normalized.uncertainty);
+        normalized.uncertainty = Number.isFinite(uncertaintyValue)
+          ? uncertaintyValue
+          : state.config.uncertainty;
+
+        if (!normalized.transportKey && normalized.transport) {
+          const matchKey = Object.keys(ECO_DATA.modes)
+            .find(key => ECO_DATA.modes[key].label === normalized.transport);
+          normalized.transportKey = matchKey || '';
+        }
+
+        if (!normalized.transport && normalized.transportKey) {
+          normalized.transport = ECO_DATA.modes[normalized.transportKey]?.label || normalized.transport;
+        }
+
+        if (!Number.isFinite(normalized.cost)) {
+          normalized.cost = Calculator.estimateCost(
+            normalized.distance || 0,
+            normalized.transportKey,
+            normalized.passengers,
+            normalized.roundtrip,
+            normalized.frequency
+          );
+        }
+
+        if (!Number.isFinite(normalized.timeHours)) {
+          normalized.timeHours = Calculator.estimateTimeHours(
+            normalized.distance || 0,
+            normalized.transportKey,
+            normalized.roundtrip,
+            normalized.frequency
+          );
+        }
+
+        const range = Calculator.withUncertainty(normalized.emission, normalized.uncertainty);
+        normalized.emissionMin = Number(normalized.emissionMin) || range.min;
+        normalized.emissionMax = Number(normalized.emissionMax) || range.max;
+        normalized.dataVersion = normalized.dataVersion || ECO_DATA.meta.version;
+
+        return normalized;
+      }
+
+      static renderStats() {
+        const totalCO2 = state.history.reduce((sum, item) => sum + (Number(item.emission) || 0), 0);
+        const totalKm = state.history.reduce((sum, item) => {
+          const legs = item.roundtrip ? 2 : 1;
+          const freq = Number(item.frequency) || 1;
+          return sum + (Number(item.distance) || 0) * legs * freq;
+        }, 0);
+        const averageCO2 = state.history.length > 0 ? totalCO2 / state.history.length : 0;
+
+        const countByMode = state.history.reduce((acc, item) => {
+          if (item.transportKey) {
+            acc[item.transportKey] = (acc[item.transportKey] || 0) + 1;
+          }
+          return acc;
+        }, {});
+
+        let topModeKey = '';
+        let topCount = 0;
+        Object.keys(countByMode).forEach(key => {
+          if (countByMode[key] > topCount) {
+            topCount = countByMode[key];
+            topModeKey = key;
+          }
+        });
+
+        const totalCo2El = document.getElementById('stat-total-co2');
+        const totalKmEl = document.getElementById('stat-total-km');
+        const averageCo2El = document.getElementById('stat-average-co2');
+        const topModeEl = document.getElementById('stat-top-mode');
+
+        if (totalCo2El) totalCo2El.textContent = `${Calculator.formatNumber(totalCO2)} kg`;
+        if (totalKmEl) totalKmEl.textContent = `${Calculator.formatNumber(totalKm)} km`;
+        if (averageCo2El) averageCo2El.textContent = `${Calculator.formatNumber(averageCO2)} kg`;
+        if (topModeEl) topModeEl.textContent = topModeKey ? ECO_DATA.modes[topModeKey].label : '-';
+      }
+
+      static updateScenarioBaseline() {
+        const baselineEl = document.getElementById('scenario-baseline');
+        const resultEl = document.getElementById('scenario-result');
+        const scenarioSelect = document.getElementById('scenario-alt');
+
+        const last = state.lastCalculation || state.history[0];
+        if (!last) {
+          if (baselineEl) {
+            baselineEl.textContent = 'Nenhuma simulação ainda. Faça um cálculo para comparar modos.';
+          }
+          if (resultEl) {
+            resultEl.classList.add('hidden');
+            resultEl.innerHTML = '';
+          }
+          return;
+        }
+
+        const scopeLabel = ECO_DATA.scopes[last.scope]?.label || state.config.scope;
+        const tripText = last.roundtrip ? 'ida e volta' : 'somente ida';
+        if (baselineEl) {
+          const distanceText = Calculator.formatNumber(last.distance);
+          baselineEl.textContent = `Última simulação: ${last.transport} • ${distanceText} km • ${tripText} • ${last.passengers} passageiro(s) • ${scopeLabel}`;
+        }
+
+        if (scenarioSelect && (!scenarioSelect.value || scenarioSelect.value === last.transportKey)) {
+          scenarioSelect.value = UI.pickAlternative(last.transportKey);
+        }
+      }
+
+      static pickAlternative(currentKey) {
+        const entries = Object.entries(ECO_DATA.modes).filter(([key]) => key !== currentKey);
+        entries.sort((a, b) => a[1].factor - b[1].factor);
+        return entries[0]?.[0] || currentKey;
+      }
+
+      static runScenario() {
+        const last = state.lastCalculation || state.history[0];
+        if (!last) {
+          alert('Faça uma simulação antes de comparar modos.');
+          return;
+        }
+
+        const altKey = document.getElementById('scenario-alt').value;
+        if (!altKey) {
+          alert('Selecione um modo alternativo.');
+          return;
+        }
+
+        const baseEmission = Calculator.kmToKgCO2(
+          last.distance,
+          last.transportKey,
+          last.passengers,
+          last.roundtrip,
+          last.fuel,
+          last.frequency,
+          last.scope || state.config.scope
+        );
+
+        const altEmission = Calculator.kmToKgCO2(
+          last.distance,
+          altKey,
+          last.passengers,
+          last.roundtrip,
+          last.fuel,
+          last.frequency,
+          last.scope || state.config.scope
+        );
+
+        const saving = baseEmission - altEmission;
+        const savingPct = baseEmission > 0 ? (saving / baseEmission) * 100 : 0;
+
+        const baseCost = Calculator.estimateCost(
+          last.distance,
+          last.transportKey,
+          last.passengers,
+          last.roundtrip,
+          last.frequency
+        );
+
+        const altCost = Calculator.estimateCost(
+          last.distance,
+          altKey,
+          last.passengers,
+          last.roundtrip,
+          last.frequency
+        );
+
+        const baseTime = Calculator.estimateTimeHours(
+          last.distance,
+          last.transportKey,
+          last.roundtrip,
+          last.frequency
+        );
+
+        const altTime = Calculator.estimateTimeHours(
+          last.distance,
+          altKey,
+          last.roundtrip,
+          last.frequency
+        );
+
+        const costDiff = baseCost - altCost;
+        const timeDiff = baseTime - altTime;
+
+        const baseLabel = ECO_DATA.modes[last.transportKey]?.label || last.transport;
+        const altLabel = ECO_DATA.modes[altKey].label;
+
+        const resultEl = document.getElementById('scenario-result');
+        if (!resultEl) return;
+
+        resultEl.classList.remove('hidden');
+        resultEl.innerHTML = `
+          <h3 style="color: var(--muted); margin-bottom: 1rem;">Comparação de Cenários</h3>
+          <div class="result-metrics">
+            <div class="metric-card">
+              <div class="metric-label">Atual</div>
+              <div class="metric-value">${baseLabel}</div>
+              <div class="metric-sub">${Calculator.formatKg(baseEmission)}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Alternativo</div>
+              <div class="metric-value">${altLabel}</div>
+              <div class="metric-sub">${Calculator.formatKg(altEmission)}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">${saving >= 0 ? 'Economia' : 'Aumento'} de CO₂</div>
+              <div class="metric-value">${Calculator.formatKg(Math.abs(saving))}</div>
+              <div class="metric-sub">${Math.abs(savingPct).toFixed(1)}% ${saving >= 0 ? 'menor' : 'maior'}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Custo estimado</div>
+              <div class="metric-value">${Calculator.formatCurrency(altCost)}</div>
+              <div class="metric-sub">${costDiff >= 0 ? 'Economiza' : 'Aumenta'} ${Calculator.formatCurrency(Math.abs(costDiff))}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Tempo estimado</div>
+              <div class="metric-value">${Calculator.formatTimeHours(altTime)}</div>
+              <div class="metric-sub">${timeDiff >= 0 ? 'Economiza' : 'Aumenta'} ${Calculator.formatTimeHours(Math.abs(timeDiff))}</div>
+            </div>
+          </div>
+        `;
+      }
+      
+      static async handleSubmit() {
+        const distance = parseFloat(document.getElementById('distance').value);
+        const transport = document.getElementById('transport').value;
+        const passengers = parseInt(document.getElementById('passengers').value) || 1;
+        const roundtrip = document.getElementById('roundtrip').checked;
+        const fuel = document.getElementById('fuel').value;
+        const frequency = parseInt(document.getElementById('frequency').value) || 1;
+        const scope = document.getElementById('scope').value;
+        const uncertainty = parseFloat(document.getElementById('uncertainty').value) || ECO_DATA.meta.uncertaintyDefault;
+        
+        // Validação
+        if (!distance || distance <= 0) {
+          alert('Por favor, insira uma distância válida (maior que 0 km).');
+          return;
+        }
+        
+        if (!transport) {
+          alert('Por favor, selecione um modo de transporte.');
+          return;
+        }
+        
+        // Calcular emissões
+        state.config.scope = scope;
+        state.config.uncertainty = uncertainty;
+        StorageManager.saveConfig('scope', scope);
+        StorageManager.saveConfig('uncertainty', uncertainty);
+        UI.updateDataPanel();
+
+        const emission = Calculator.kmToKgCO2(distance, transport, passengers, roundtrip, fuel, frequency, scope);
+        const cost = Calculator.estimateCost(distance, transport, passengers, roundtrip, frequency);
+        const timeHours = Calculator.estimateTimeHours(distance, transport, roundtrip, frequency);
+        const range = Calculator.withUncertainty(emission, uncertainty);
+        state.currentEmission = emission;
+        
+        // Mostrar resultado
+        const transportLabel = ECO_DATA.modes[transport].label;
+        UI.showResult(emission, distance, transportLabel, passengers, roundtrip, scope, uncertainty, cost, timeHours, range);
+
+        state.lastCalculation = {
+          distance,
+          transportKey: transport,
+          transport: transportLabel,
+          emission,
+          emissionMin: range.min,
+          emissionMax: range.max,
+          passengers,
+          roundtrip,
+          fuel,
+          frequency,
+          scope,
+          uncertainty,
+          cost,
+          timeHours,
+          dataVersion: ECO_DATA.meta.version
+        };
+        
+        // Atualizar gráficos
+        UI.updateCharts(distance, transport, passengers, roundtrip, fuel, frequency, scope);
+        
+        // Atualizar ranking
+        UI.updateRanking(distance, passengers, roundtrip, fuel, frequency, scope);
+        
+        // Atualizar compensação
+        UI.updateCompensation(emission);
+        
+        // Gerar insight com IA
+        const scopeLabel = ECO_DATA.scopes[scope]?.label || scope;
+        await AIService.generateInsight({
+          emission: emission.toFixed(2),
+          distance,
+          transport: transportLabel,
+          scopeLabel,
+          uncertaintyPct: Math.round(uncertainty * 100)
+        });
+        
+        // Salvar no histórico
+        UI.saveToHistory({
+          id: Date.now(),
+          date: new Date().toLocaleString('pt-BR'),
+          distance,
+          transportKey: transport,
+          transport: transportLabel,
+          emission,
+          emissionMin: range.min,
+          emissionMax: range.max,
+          passengers,
+          roundtrip,
+          fuel,
+          frequency,
+          scope,
+          uncertainty,
+          cost,
+          timeHours,
+          dataVersion: ECO_DATA.meta.version
+        });
+
+        UI.updateScenarioBaseline();
+        
+        // Ir para tab de insights
+        UI.switchTab('insights');
+      }
+      
+      static showResult(emission, distance, transport, passengers, roundtrip, scope, uncertainty, cost, timeHours, range) {
+        const scopeLabel = ECO_DATA.scopes[scope]?.label || scope;
+        const uncertaintyPct = Math.round(uncertainty * 100);
+        const rangeText = `${Calculator.formatNumber(range.min)}–${Calculator.formatNumber(range.max)} kg CO₂`;
+        const costText = Calculator.formatCurrency(cost);
+        const timeText = Calculator.formatTimeHours(timeHours);
+
+        const resultHTML = `
+          <div class="result-display">
+            <h3 style="color: var(--muted); margin-bottom: 1rem;">Resultado da Simulação</h3>
+            <div class="result-value">${Calculator.formatKg(emission)}</div>
+            <p class="result-equivalent">
+              Para ${distance} km ${roundtrip ? '(ida e volta)' : '(somente ida)'}<br>
+              Usando ${transport} com ${passengers} passageiro(s)
+            </p>
+            <div class="result-metrics">
+              <div class="metric-card">
+                <div class="metric-label">Faixa estimada (±${uncertaintyPct}%)</div>
+                <div class="metric-value">${rangeText}</div>
+                <div class="metric-sub">${scopeLabel}</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Custo estimado</div>
+                <div class="metric-value">${costText}</div>
+                <div class="metric-sub">estimativa média</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Tempo estimado</div>
+                <div class="metric-value">${timeText}</div>
+                <div class="metric-sub">em deslocamento</div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        // Adicionar resultado na tab de calculator
+        const calculatorResult = document.getElementById('calculator-result');
+        calculatorResult.innerHTML = resultHTML;
+      }
+      
+      static updateCharts(distance, transport, passengers, roundtrip, fuel, frequency, scope = state.config.scope) {
+        const ctxBar = document.getElementById('co2Chart')?.getContext('2d');
+        const ctxLine = document.getElementById('lineChart')?.getContext('2d');
+        
+        if (!ctxBar || !ctxLine) return;
+        
+        // Gráfico de barras (comparação entre modos)
+        const labels = [];
+        const data = [];
+        
+        Object.keys(ECO_DATA.modes).forEach(key => {
+          labels.push(ECO_DATA.modes[key].label);
+          data.push(Calculator.kmToKgCO2(distance, key, passengers, roundtrip, fuel, frequency, scope));
+        });
+        
+        ChartManager.initBarChart(ctxBar, labels, data, ECO_DATA.modes[transport].label);
+        
+        // Gráfico de linha (evolução por distância)
+        const distances = [10, 25, 50, 100, 200, 500];
+        const emissions = distances.map(d => 
+          Calculator.kmToKgCO2(d, transport, passengers, roundtrip, fuel, frequency, scope)
+        );
+        
+        ChartManager.initLineChart(ctxLine, distances, emissions);
+      }
+      
+      static updateRanking(distance, passengers, roundtrip, fuel, frequency, scope = state.config.scope) {
+        const rankingList = document.getElementById('rankingList');
+        if (!rankingList) return;
+        
+        const items = [];
+        
+        Object.keys(ECO_DATA.modes).forEach(key => {
+          const emission = Calculator.kmToKgCO2(distance, key, passengers, roundtrip, fuel, frequency, scope);
+          items.push({
+            label: ECO_DATA.modes[key].label,
+            emission,
+            icon: ECO_DATA.modes[key].label.charAt(0)
+          });
+        });
+        
+        // Ordenar por menor emissão
+        items.sort((a, b) => a.emission - b.emission);
+        
+        rankingList.innerHTML = items.slice(0, 8).map((item, index) => `
+          <li class="ranking-item">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <span class="ranking-badge">${index + 1}</span>
+              <span style="font-size: 1.2rem;">${item.icon}</span>
+              <span>${item.label.split(' ').slice(1).join(' ')}</span>
+            </div>
+            <span style="font-family: 'Roboto Mono', monospace; font-weight: 500;">
+              ${Calculator.formatKg(item.emission)}
+            </span>
+          </li>
+        `).join('');
+      }
+      
+      static updateCompensation(emission) {
+        const treesCount = document.getElementById('trees-count');
+        const solarCount = document.getElementById('solar-count');
+        
+        if (treesCount) {
+          treesCount.textContent = Calculator.toTrees(emission);
+        }
+        
+        if (solarCount) {
+          solarCount.textContent = Calculator.toSolarKwh(emission);
+        }
+      }
+      
+      static saveToHistory(entry) {
+        const normalizedEntry = UI.hydrateHistoryEntry(entry);
+        state.history.unshift(normalizedEntry);
+        
+        // Limitar histórico
+        if (state.history.length > CONFIG.historyLimit) {
+          state.history = state.history.slice(0, CONFIG.historyLimit);
+        }
+        
+        StorageManager.saveHistory(state.history);
+        UI.renderHistory();
+        UI.renderStats();
+        UI.updateScenarioBaseline();
+      }
+      
+      static renderHistory() {
+        const historyList = document.getElementById('historyList');
+        if (!historyList) return;
+        
+        if (state.history.length === 0) {
+          historyList.innerHTML = `
+            <li class="history-item" style="text-align: center; color: var(--muted);">
+              Nenhum cálculo no histórico ainda. Faça sua primeira simulação!
+            </li>
+          `;
+          return;
+        }
+        
+        historyList.innerHTML = state.history.map(entry => {
+          const scopeLabel = entry.scope ? (ECO_DATA.scopes[entry.scope]?.label || entry.scope) : null;
+          const costText = Number.isFinite(entry.cost) ? `Custo: ${Calculator.formatCurrency(entry.cost)}` : null;
+          const timeText = Number.isFinite(entry.timeHours) ? `Tempo: ${Calculator.formatTimeHours(entry.timeHours)}` : null;
+          const uncertaintyText = Number.isFinite(entry.uncertainty) ? `Incerteza: ±${Math.round(entry.uncertainty * 100)}%` : null;
+          const metaParts = [scopeLabel, costText, timeText, uncertaintyText].filter(Boolean);
+          const metaHtml = metaParts.length ? `<span class="history-meta">${metaParts.join(' • ')}</span>` : '';
+          const transportLabel = entry.transport || ECO_DATA.modes[entry.transportKey]?.label || '-';
+          const shortLabel = transportLabel.split(' ').slice(0, 2).join(' ');
+
+          return `
+            <li class="history-item">
+              <div class="history-details">
+                <span class="history-transport">${shortLabel}</span>
+                <span class="history-emission">${Calculator.formatKg(entry.emission)}</span>
+                <span class="history-date">${entry.date} • ${entry.distance} km</span>
+                ${metaHtml}
+              </div>
+              <div class="history-actions">
+                <button onclick="UI.loadHistoryEntry(${entry.id})" title="Reutilizar">↻</button>
+                <button onclick="UI.deleteHistoryEntry(${entry.id})" title="Excluir">×</button>
+              </div>
+            </li>
+          `;
+        }).join('');
+      }
+      
+      static loadHistoryEntry(id) {
+        const entry = state.history.find(item => item.id === id);
+        if (!entry) return;
+        
+        // Preencher formulário
+        document.getElementById('distance').value = entry.distance;
+        document.getElementById('passengers').value = entry.passengers;
+        document.getElementById('roundtrip').checked = entry.roundtrip;
+        document.getElementById('frequency').value = entry.frequency || 1;
+        document.getElementById('fuel').value = entry.fuel || 'default';
+        document.getElementById('transport').value = entry.transportKey;
+        document.getElementById('scope').value = entry.scope || state.config.scope;
+        document.getElementById('uncertainty').value = String(entry.uncertainty || state.config.uncertainty);
+        state.config.scope = entry.scope || state.config.scope;
+        state.config.uncertainty = entry.uncertainty || state.config.uncertainty;
+        UI.updateDataPanel();
+
+        state.lastCalculation = UI.hydrateHistoryEntry(entry);
+        UI.updateScenarioBaseline();
+        
+        // Voltar para tab de calculator
+        UI.switchTab('calculator');
+        
+        // Mostrar mensagem
+        const calculatorResult = document.getElementById('calculator-result');
+        calculatorResult.innerHTML = `
+          <div class="result-display" style="background: rgba(59, 130, 246, 0.1);">
+            <p>📋 Dados carregados do histórico!</p>
+            <p style="font-size: 0.9rem; color: var(--muted);">
+              Ajuste os valores se necessário e clique em "Calcular Emissões".
+            </p>
+          </div>
+        `;
+      }
+      
+      static deleteHistoryEntry(id) {
+        if (confirm('Excluir este item do histórico?')) {
+          const lastId = state.lastCalculation?.id;
+          state.history = state.history.filter(item => item.id !== id);
+          if (lastId === id) {
+            state.lastCalculation = state.history[0] || null;
+          }
+          StorageManager.saveHistory(state.history);
+          UI.renderHistory();
+          UI.renderStats();
+          UI.updateScenarioBaseline();
+        }
+      }
+      
+      static clearHistory() {
+        if (state.history.length === 0) {
+          alert('O histórico já está vazio.');
+          return;
+        }
+        
+        if (confirm('Tem certeza que deseja limpar todo o histórico? Esta ação não pode ser desfeita.')) {
+          state.history = [];
+          state.lastCalculation = null;
+          StorageManager.clearHistory();
+          UI.renderHistory();
+          UI.renderStats();
+          UI.updateScenarioBaseline();
+          alert('Histórico limpo com sucesso!');
+        }
+      }
+      
+      static exportData() {
+        const data = UI.buildExportPayload();
+        
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ecotrip-data-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        alert('Dados exportados com sucesso! O arquivo foi baixado.');
+      }
+
+      static buildExportPayload() {
+        const safeConfig = {
+          scope: state.config.scope,
+          uncertainty: state.config.uncertainty,
+          openaiEnabled: state.config.openaiEnabled,
+          openaiModel: state.config.openaiModel,
+          openaiEndpoint: state.config.openaiEndpoint,
+          syncEndpoint: state.config.syncEndpoint
+        };
+
+        return {
+          app: 'EcoTrip v2.1',
+          exportDate: new Date().toISOString(),
+          dataMeta: ECO_DATA.meta,
+          config: safeConfig,
+          history: state.history,
+          lastCalculation: state.lastCalculation,
+          currentEmission: state.currentEmission,
+          stats: {
+            totalCalculations: state.history.length,
+            totalCO2: state.history.reduce((sum, item) => sum + item.emission, 0).toFixed(2),
+            averageCO2: state.history.length > 0 ?
+              (state.history.reduce((sum, item) => sum + item.emission, 0) / state.history.length).toFixed(2) : 0
+          }
+        };
+      }
+
+      static exportCSV() {
+        if (state.history.length === 0) {
+          alert('Nenhum dado para exportar ainda.');
+          return;
+        }
+
+        const headers = [
+          'id',
+          'date',
+          'transport_key',
+          'transport',
+          'distance_km',
+          'roundtrip',
+          'passengers',
+          'frequency',
+          'fuel',
+          'scope',
+          'uncertainty',
+          'emission_kg',
+          'emission_min_kg',
+          'emission_max_kg',
+          'cost',
+          'time_hours',
+          'data_version'
+        ];
+
+        const rows = state.history.map(rawEntry => {
+          const entry = UI.hydrateHistoryEntry(rawEntry);
+          const emissionMin = Number.isFinite(entry.emissionMin) ? entry.emissionMin : entry.emission;
+          const emissionMax = Number.isFinite(entry.emissionMax) ? entry.emissionMax : entry.emission;
+          const cost = Number.isFinite(entry.cost) ? entry.cost : 0;
+          const timeHours = Number.isFinite(entry.timeHours) ? entry.timeHours : 0;
+          return [
+            entry.id,
+            entry.date,
+            entry.transportKey,
+            entry.transport,
+            entry.distance,
+            entry.roundtrip,
+            entry.passengers,
+            entry.frequency,
+            entry.fuel,
+            entry.scope,
+            entry.uncertainty,
+            Number(entry.emission).toFixed(2),
+            Number(emissionMin).toFixed(2),
+            Number(emissionMax).toFixed(2),
+            Number(cost).toFixed(2),
+            Number(timeHours).toFixed(2),
+            entry.dataVersion || ''
+          ];
+        });
+
+        const escapeValue = (value) => {
+          if (value === null || value === undefined) return '';
+          const str = String(value);
+          const escaped = str.replace(/"/g, '""');
+          return /[",\n]/.test(escaped) ? `"${escaped}"` : escaped;
+        };
+
+        const csv = [
+          headers.map(escapeValue).join(','),
+          ...rows.map(row => row.map(escapeValue).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ecotrip-data-${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        alert('CSV exportado com sucesso! O arquivo foi baixado.');
+      }
+
+      static async testOpenAIConnection() {
+        if (!state.config.openaiKey) {
+          UI.setOpenAIStatus('Informe uma API Key primeiro.', true);
+          return;
+        }
+
+        UI.setOpenAIStatus('Testando conexão...');
+        try {
+          const responseText = await OpenAIService.requestCompletion('Responda apenas com a palavra OK.');
+          if (responseText && responseText.toLowerCase().includes('ok')) {
+            UI.setOpenAIStatus('Conexão com OpenAI validada.');
+          } else {
+            UI.setOpenAIStatus('Conexão realizada, resposta inesperada.', true);
+          }
+        } catch (error) {
+          UI.setOpenAIStatus(`Erro ao conectar: ${error.message}`, true);
+        }
+      }
+
+      static async syncPush() {
+        if (!state.config.syncEndpoint) {
+          UI.setSyncStatus('Informe um endpoint de sincronização.', true);
+          return;
+        }
+
+        UI.setSyncStatus('Enviando dados...');
+        try {
+          const response = await fetch(state.config.syncEndpoint, {
+            method: 'POST',
+            headers: UI.buildSyncHeaders(),
+            body: JSON.stringify(UI.buildExportPayload())
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          UI.setSyncStatus('Dados enviados com sucesso.');
+        } catch (error) {
+          UI.setSyncStatus(`Falha no envio: ${error.message}`, true);
+        }
+      }
+
+      static async syncPull() {
+        if (!state.config.syncEndpoint) {
+          UI.setSyncStatus('Informe um endpoint de sincronização.', true);
+          return;
+        }
+
+        if (!confirm('Baixar dados irá substituir o histórico atual. Continuar?')) {
+          return;
+        }
+
+        UI.setSyncStatus('Baixando dados...');
+        try {
+          const response = await fetch(state.config.syncEndpoint, {
+            method: 'GET',
+            headers: UI.buildSyncHeaders()
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const payload = await response.json();
+          if (!payload || !Array.isArray(payload.history)) {
+            throw new Error('Formato inválido.');
+          }
+
+          state.history = payload.history.map(UI.hydrateHistoryEntry);
+          if (state.history.length > CONFIG.historyLimit) {
+            state.history = state.history.slice(0, CONFIG.historyLimit);
+          }
+          state.lastCalculation = payload.lastCalculation
+            ? UI.hydrateHistoryEntry(payload.lastCalculation)
+            : (state.history[0] || null);
+          state.currentEmission = Number(payload.currentEmission) || 0;
+          StorageManager.saveHistory(state.history);
+
+          if (payload.config) {
+            state.config.scope = payload.config.scope || state.config.scope;
+            state.config.uncertainty = payload.config.uncertainty || state.config.uncertainty;
+            state.config.openaiEnabled = Boolean(payload.config.openaiEnabled);
+            state.config.openaiModel = payload.config.openaiModel || state.config.openaiModel;
+            state.config.openaiEndpoint = payload.config.openaiEndpoint || state.config.openaiEndpoint;
+            state.config.syncEndpoint = payload.config.syncEndpoint || state.config.syncEndpoint;
+
+            StorageManager.saveConfig('scope', state.config.scope);
+            StorageManager.saveConfig('uncertainty', state.config.uncertainty);
+            StorageManager.saveConfig('openai_enabled', state.config.openaiEnabled);
+            StorageManager.saveConfig('openai_model', state.config.openaiModel);
+            StorageManager.saveConfig('openai_endpoint', state.config.openaiEndpoint);
+            StorageManager.saveConfig('sync_endpoint', state.config.syncEndpoint);
+          }
+
+          document.getElementById('scope').value = state.config.scope;
+          document.getElementById('uncertainty').value = String(state.config.uncertainty);
+          document.getElementById('route-mode').value = 'real';
+          document.getElementById('openai-enabled').checked = state.config.openaiEnabled;
+          document.getElementById('openai-model').value = state.config.openaiModel;
+          document.getElementById('openai-endpoint').value = state.config.openaiEndpoint;
+          document.getElementById('sync-endpoint').value = state.config.syncEndpoint;
+
+          UI.renderHistory();
+          UI.renderStats();
+          UI.updateScenarioBaseline();
+          UI.updateDataPanel();
+          UI.setOpenAIStatus(state.config.openaiEnabled ? 'OpenAI ativado.' : 'OpenAI desativado.');
+
+          UI.setSyncStatus('Dados sincronizados com sucesso.');
+        } catch (error) {
+          UI.setSyncStatus(`Falha no download: ${error.message}`, true);
+        }
+      }
+
+      static buildSyncHeaders() {
+        const headers = {
+          'Content-Type': 'application/json'
+        };
+        if (state.config.syncToken) {
+          headers['Authorization'] = UI.normalizeAuthToken(state.config.syncToken);
+        }
+        return headers;
+      }
+
+      static normalizeAuthToken(token) {
+        if (!token) return '';
+        return token.toLowerCase().startsWith('bearer ') ? token : `Bearer ${token}`;
+      }
+      
+      static resetAll() {
+        if (confirm('Resetar todos os dados e configurações? O histórico será perdido.')) {
+          // Resetar estado
+          state = {
+            currentEmission: 0,
+            history: [],
+            lastCalculation: null,
+            config: {
+              scope: ECO_DATA.meta.scopeDefault,
+              uncertainty: ECO_DATA.meta.uncertaintyDefault,
+              openaiEnabled: false,
+              openaiModel: "gpt-4.1-mini",
+              openaiEndpoint: "https://api.openai.com/v1/responses",
+              openaiKey: "",
+              openaiRemember: false,
+              syncEndpoint: "",
+              syncToken: ""
+            },
+            installPrompt: null,
+            map: state.map,
+            markers: [],
+            charts: { bar: null, line: null },
+            mapDistance: 0,
+            mapDuration: 0,
+            mapDistanceSource: '',
+            routeRequestId: 0
+          };
+          
+          // Limpar localStorage
+          StorageManager.clearHistory();
+          StorageManager.saveConfig('scope', state.config.scope);
+          StorageManager.saveConfig('uncertainty', state.config.uncertainty);
+          StorageManager.saveConfig('openai_enabled', state.config.openaiEnabled);
+          StorageManager.saveConfig('openai_model', state.config.openaiModel);
+          StorageManager.saveConfig('openai_endpoint', state.config.openaiEndpoint);
+          StorageManager.saveConfig('openai_remember', state.config.openaiRemember);
+          StorageManager.saveConfig('openai_key', '');
+          StorageManager.saveConfig('sync_endpoint', state.config.syncEndpoint);
+          StorageManager.saveConfig('sync_token', state.config.syncToken);
+          
+          // Limpar formulário
+          document.getElementById('trip-form').reset();
+          document.getElementById('calculator-result').innerHTML = '';
+          document.getElementById('scope').value = state.config.scope;
+          document.getElementById('uncertainty').value = String(state.config.uncertainty);
+          document.getElementById('openai-enabled').checked = state.config.openaiEnabled;
+          document.getElementById('openai-model').value = state.config.openaiModel;
+          document.getElementById('openai-endpoint').value = state.config.openaiEndpoint;
+          document.getElementById('openai-key').value = '';
+          document.getElementById('openai-remember').checked = state.config.openaiRemember;
+          document.getElementById('sync-endpoint').value = state.config.syncEndpoint;
+          document.getElementById('sync-token').value = state.config.syncToken;
+          UI.setOpenAIStatus('OpenAI desativado.');
+          UI.setSyncStatus('Configure um endpoint para sincronizar.');
+          
+          // Limpar mapa
+          MapManager.clearRoute();
+          
+          // Resetar gráficos
+          if (state.charts.bar) {
+            state.charts.bar.destroy();
+            state.charts.bar = null;
+          }
+          if (state.charts.line) {
+            state.charts.line.destroy();
+            state.charts.line = null;
+          }
+          
+          // Resetar compensação
+          document.getElementById('trees-count').textContent = '0';
+          document.getElementById('solar-count').textContent = '0';
+          
+          // Resetar AI
+          document.getElementById('aiInsight').innerHTML = 
+            '<p class="ai-loading">Clique em "Calcular Emissões" para gerar uma análise...</p>';
+          
+          // Atualizar histórico
+          UI.renderHistory();
+          UI.renderStats();
+          UI.updateScenarioBaseline();
+          UI.updateDataPanel();
+          const installButton = document.getElementById('install-app');
+          if (installButton) {
+            installButton.classList.add('hidden');
+          }
+          
+          // Voltar para tab inicial
+          UI.switchTab('calculator');
+          
+          alert('Aplicação resetada com sucesso!');
+        }
+      }
+    }
+
+    // ========== INICIALIZAÇÃO ==========
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        UI.init();
+        console.log('EcoTrip inicializado com sucesso!');
+      } catch (error) {
+        console.error('Erro ao inicializar EcoTrip:', error);
+        alert('Ocorreu um erro ao carregar a aplicação. Recarregue a página.');
+      }
+    });
+
+    // Expor funções globalmente para eventos onclick
+    window.UI = UI;
+  </script>
+</body>
+</html>
