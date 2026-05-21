@@ -288,14 +288,6 @@ deste software e arquivos de documentação associados...
 *   EPA Emission Factors for Transportation
 *   ANP Brazilian Fuel Efficiency Data
 
-## 📞 Suporte e Contato
-Tem dúvidas, sugestões ou quer colaborar?
-
-*   📧 **Email:** ecotrip@exemplo.com
-*   🐛 **Issues:** GitHub Issues
-*   💬 **Discord:** Comunidade EcoTrip
-*   📱 **Redes Sociais:** @EcoTripApp
-
 <div align="center">
 
 ### 🌟 Experimente Agora!
