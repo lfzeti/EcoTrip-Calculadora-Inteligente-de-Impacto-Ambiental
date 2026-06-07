@@ -272,7 +272,7 @@ deste software e arquivos de documentação associados...
 ## 👥 Time e Reconhecimentos
 
 ### 💻 Desenvolvedor Principal
-**Nicolas Daniel**
+**Luiz Cavalcanti** ([@lfzeti](https://github.com/lfzeti))
 *   🌐 Estudante de Tecnologia | Frontend & IA Generativa
 *   🎯 Foco em soluções tech-for-good e educação ambiental
 
